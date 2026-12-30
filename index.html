@@ -122,6 +122,8 @@ padding:15px;">
 
 <div id="resultados"></div>
 
+<p style="text-align:center;font-size:12px;margin:20px 0 0;"><a href="admin.html" style="color:#83410b;">Administrar</a></p>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
@@ -149,12 +151,16 @@ const zonasCanelones=[
 ];
 
 /* ================= INICIO ================= */
-document.addEventListener("DOMContentLoaded", async function(){
+let carga;
+
+document.addEventListener("DOMContentLoaded", function(){
     cargarFiltros();
-    const c=document.getElementById("resultados");
-    c.textContent="Cargando...";
-    if(await cargarTrabajadores()) buscar();
-    else c.textContent="No se pudo cargar la lista. Probá de nuevo más tarde.";
+    carga = cargarTrabajadores();
+    // al cambiar una opción se borran los resultados anteriores
+    ["filtroDepartamento","filtroZona","filtroOficio"].forEach(id=>
+        document.getElementById(id).addEventListener("change", ()=>{
+            document.getElementById("resultados").innerHTML="";
+        }));
 });
 
 /* ================= SUPABASE ================= */
@@ -207,14 +213,27 @@ function cargarFiltros(){
 /* ================= BUSCAR ================= */
 // ignora mayúsculas, tildes y espacios ("LasToscas" = "Las Toscas")
 function igualar(s){
-    return String(s??"").normalize("NFD").replace(/[\u0300-\u036f\s]/g,"").toLowerCase();
+    return String(s??"").replace(/,/g," y ").normalize("NFD").replace(/[\u0300-\u036f\s]/g,"").toLowerCase();
 }
 
 function limpiar(s){
     return String(s??"").replace(/[&<>"']/g, x=>"&#"+x.charCodeAt(0)+";");
 }
 
-function buscar(){
+async function buscar(){
+    const c=document.getElementById("resultados");
+    if(!["filtroDepartamento","filtroZona","filtroOficio"].some(id=>document.getElementById(id).value)){
+        c.textContent="Elegí al menos una opción para buscar 😊";
+        return;
+    }
+    c.textContent="Buscando...";
+    if(!await carga){
+        carga=cargarTrabajadores();
+        if(!await carga){
+            c.textContent="No se pudo cargar la lista. Probá de nuevo más tarde.";
+            return;
+        }
+    }
     const dep=igualar(document.getElementById("filtroDepartamento").value);
     const zona=igualar(document.getElementById("filtroZona").value);
     const oficio=igualar(document.getElementById("filtroOficio").value);
@@ -225,9 +244,8 @@ function buscar(){
         (!oficio||igualar(t.oficio)===oficio)
     );
 
-    const c=document.getElementById("resultados");
     if(r.length===0){
-        c.textContent="No hay resultados";
+        c.innerHTML="<div class='card'><div>😊 <b>Todavía no tenemos a nadie para este servicio en tu zona.</b><br>Probá con otro rubro o una localidad cercana. ¡Pronto sumamos más trabajadores!</div></div>";
         return;
     }
 
@@ -235,7 +253,7 @@ function buscar(){
         const tel=String(t.telefono??"").replace(/\D/g,"").replace(/^0/,"");
         return `
         <div class="card">
-        <img src="fotos/${igualar(t.nombre).replace(/[^a-z0-9]/g,"")}.jpg" alt="" onerror="this.remove()">
+        <img src="${t.logo_url ? limpiar(t.logo_url) : "fotos/"+igualar(t.nombre).replace(/[^a-z0-9]/g,"")+".jpg"}" alt="" onerror="this.remove()">
         <div>
         <b>${limpiar(t.nombre)}</b><br>
         📍 ${limpiar(t.departamento)} - ${limpiar(t.zona)}<br>
