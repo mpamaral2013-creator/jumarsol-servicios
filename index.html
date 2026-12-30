@@ -86,6 +86,8 @@ button:hover{
     display: block;
     margin-left: 20px; 
 } 
+.card{ display:flex; align-items:center; gap:10px; }
+.card img{ width:90px; height:90px; object-fit:contain; flex-shrink:0; }
 </style>
 </head>
 
@@ -99,21 +101,6 @@ padding:15px;">
     </header>
 
 <div class="container">
-
-<div id="formulario" style="display:none;">
-<h3>Agregar trabajador</h3>
-
-<input id="nombre" placeholder="Nombre">
-<input id="telefono" placeholder="Teléfono">
-
-<select id="departamento" onchange="cargarZonas()"></select>
-<select id="zona"></select>
-<select id="oficio"></select>
-
-<button onclick="agregarTrabajador()">Guardar</button>
-</div>
-
-<hr>
 
 <h3>Buscar servicio</h3>
 
@@ -144,13 +131,12 @@ const supabaseKey = 'sb_publishable_1trODQHT0JMrkFBPZsOKPg_mbzwRrS-';
 const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
 
 let trabajadores = [];
-let editandoId = null;
 
 /* ================= OFICIOS ================= */
 const oficios=[
 "Abogacia/Escribania","Albañileria","Belleza Integral","Cadeteria","Carpinteria","Cerrajeria","Cursos","Costura","Dentista","Electricista","Envios",
 "Fotografia","Fletes/Mudanzas","Gastronomia","Herreria","Jardineria","Limpieza","Leñeria","Masajes Terapeuticos","Merceria","Peluqueria","Podologia","Psicologo/Psicopedagogo",
-"Reposteria","Sanitario","Seguridad","Servicio Tecnico","Souvenirs,Regaleria","Serv.Acompañantes","Salones de fiesta/Decoracion","Sublimacion",
+"Reposteria","Sanitario","Seguridad","Servicio Tecnico","Souvenirs y Regaleria","Serv.Acompañantes","Salones de fiesta/Decoracion","Sublimacion",
 "Taller Mecanico","Tapiceria","Terapias Holisticas","Traslados","Veterinaria/o"
 ];
 
@@ -162,71 +148,26 @@ const zonasCanelones=[
 "Sauce","Solymar","Soca","Sta Lucia","Suarez","Tala","Toledo","Villa Argentina"
 ];
 
-/* ================= INIT ================= */
+/* ================= INICIO ================= */
 document.addEventListener("DOMContentLoaded", async function(){
-    cargarDepartamentos();
-    cargarOficios();
     cargarFiltros();
-    await cargarTrabajadores();
+    const c=document.getElementById("resultados");
+    c.textContent="Cargando...";
+    if(await cargarTrabajadores()) buscar();
+    else c.textContent="No se pudo cargar la lista. Probá de nuevo más tarde.";
 });
 
-/* ================= SUPABASE LOAD ================= */
+/* ================= SUPABASE ================= */
 async function cargarTrabajadores(){
-    let { data, error } = await supabaseClient
+    const { data, error } = await supabaseClient
         .from("trabajadores")
         .select("*");
-
     if(error){
         console.error(error);
-        return;
+        return false;
     }
-
     trabajadores = data || [];
-}
-
-/* ================= LOGIN ================= */
-function login(){
-    if(document.getElementById("clave").value==="mery123"){
-        document.getElementById("formulario").style.display="block";
-        document.getElementById("adminPanel").style.display="none";
-    } else {
-        alert("Clave incorrecta");
-    }
-}
-
-/* ================= DEPARTAMENTOS ================= */
-function cargarDepartamentos(){
-    let d=document.getElementById("departamento");
-    d.innerHTML=`
-    <option value="">Seleccionar</option>
-    <option value="Montevideo">Montevideo</option>
-    <option value="Canelones">Canelones</option>
-    `;
-}
-
-/* ================= ZONAS ================= */
-function cargarZonas(){
-    let dep=document.getElementById("departamento").value;
-    let z=document.getElementById("zona");
-
-    z.innerHTML="<option value=''>Seleccionar</option>";
-
-    let lista=[];
-
-    if(dep==="Montevideo"){
-         lista=["Aguada","Aires Puros","Atahualpa","Belvedere","Brazo Oriental","Buceo","Capurro","Carrasco","Casavalle","Centro","Cerro","Cerrito","Ciudad Vieja",
-        "Colon","Conciliacion","Cordon","Flor de Maroñas","Goes","La Blanqueada","La Comercial", "La Teja","Lezica","Malvin", "Manga","Maroñas","Nuevo Paris",
-        "Palermo","Parque Batlle","Parque Rodo","Paso de la Arena", "Paso Molino","Peñarol","Piedras Blancas","Pocitos","Prado","Pta Carretas","Pta Gorda",
-        "Reducto","Sayago","Tres Cruces","Union", "Villa Española", "Villa Dolores"];
-    }
-
-    if(dep==="Canelones"){
-        lista=zonasCanelones;
-    }
-
-    lista.forEach(x=>{
-        z.innerHTML+=`<option value="${x}">${x}</option>`;
-    });
+    return true;
 }
 
 /* ================= ZONAS FILTRO ================= */
@@ -254,155 +195,55 @@ function cargarZonasFiltro(){
     });
 }
 
-/* ================= OFICIOS ================= */
-function cargarOficios(){
-    let o=document.getElementById("oficio");
-    o.innerHTML="<option value=''>Seleccionar</option>";
-
-    oficios.forEach(x=>{
-        o.innerHTML+=`<option value="${x}">${x}</option>`;
-    });
-}
-
 /* ================= FILTROS ================= */
 function cargarFiltros(){
-    let f=document.getElementById("filtroOficio");
+    const f=document.getElementById("filtroOficio");
     f.innerHTML="<option value=''>Oficio</option>";
-
     oficios.forEach(x=>{
         f.innerHTML+=`<option value="${x}">${x}</option>`;
     });
 }
 
-/* ================= AGREGAR ================= */
-async function agregarTrabajador(){
-
-    let nombre=document.getElementById("nombre").value;
-    let tel=document.getElementById("telefono").value;
-
-    if(!nombre || !tel){
-        alert("Completá nombre y teléfono");
-        return;
-    }
-
-    let dataObj={
-        nombre,
-        tel,
-        departamento:document.getElementById("departamento").value,
-        zona:document.getElementById("zona").value,
-        oficio:document.getElementById("oficio").value,
-        calificacion:0,
-        votos:0
-    };
-
-    if(editandoId){
-
-        await supabaseClient
-        .from("trabajadores")
-        .update(dataObj)
-        .eq("id",editandoId);
-
-        editandoId=null;
-
-    } else {
-
-        await supabaseClient
-        .from("trabajadores")
-        .insert([dataObj]);
-    }
-
-    document.getElementById("nombre").value="";
-    document.getElementById("telefono").value="";
-
-    await cargarTrabajadores();
-}
-
-/* ================= EDITAR ================= */
-function editarTrabajador(id){
-    let t=trabajadores.find(x=>x.id===id);
-
-    document.getElementById("nombre").value=t.nombre;
-    document.getElementById("telefono").value=t.tel;
-    document.getElementById("departamento").value=t.departamento;
-
-    cargarZonas();
-
-    setTimeout(()=>{
-        document.getElementById("zona").value=t.zona;
-    },50);
-
-    document.getElementById("oficio").value=t.oficio;
-
-    editandoId=id;
-}
-
-/* ================= ELIMINAR ================= */
-async function eliminarTrabajador(id){
-
-    await supabaseClient
-    .from("trabajadores")
-    .delete()
-    .eq("id",id);
-
-    await cargarTrabajadores();
-    buscar();
-}
-
-/* ================= WHATSAPP ================= */
-function whatsapp(t){
-    window.open(`https://wa.me/598${t}`);
-}
-
-/* ================= CALIFICAR ================= */
-async function calificar(id,nota){
-
-    let t=trabajadores.find(x=>x.id===id);
-
-    let total=t.calificacion*t.votos;
-    let votos=t.votos+1;
-
-    await supabaseClient
-    .from("trabajadores")
-    .update({
-        votos,
-        calificacion:(total+nota)/votos
-    })
-    .eq("id",id);
-
-    await cargarTrabajadores();
-    buscar();
-}
-
 /* ================= BUSCAR ================= */
+// ignora mayúsculas, tildes y espacios ("LasToscas" = "Las Toscas")
+function igualar(s){
+    return String(s??"").normalize("NFD").replace(/[\u0300-\u036f\s]/g,"").toLowerCase();
+}
+
+function limpiar(s){
+    return String(s??"").replace(/[&<>"']/g, x=>"&#"+x.charCodeAt(0)+";");
+}
+
 function buscar(){
+    const dep=igualar(document.getElementById("filtroDepartamento").value);
+    const zona=igualar(document.getElementById("filtroZona").value);
+    const oficio=igualar(document.getElementById("filtroOficio").value);
 
-    let dep=document.getElementById("filtroDepartamento").value;
-    let zona=document.getElementById("filtroZona").value;
-    let oficio=document.getElementById("filtroOficio").value;
-
-    let r=trabajadores.filter(t=>
-        (dep===""||t.departamento===dep)&&
-        (zona===""||t.zona===zona)&&
-        (oficio===""||t.oficio===oficio)
+    const r=trabajadores.filter(t=>
+        (!dep||igualar(t.departamento)===dep)&&
+        (!zona||igualar(t.zona)===zona)&&
+        (!oficio||igualar(t.oficio)===oficio)
     );
 
-    let c=document.getElementById("resultados");
-    c.innerHTML="";
-
+    const c=document.getElementById("resultados");
     if(r.length===0){
-        c.innerHTML="No hay resultados";
+        c.textContent="No hay resultados";
         return;
     }
 
-    r.forEach(t=>{
-        c.innerHTML+=`
+    c.innerHTML=r.map(t=>{
+        const tel=String(t.telefono??"").replace(/\D/g,"").replace(/^0/,"");
+        return `
         <div class="card">
-        <b>${t.nombre}</b><br>
-        📍 ${t.departamento} - ${t.zona}<br>
-        🛠 ${t.oficio}<br>
-        📱 ${t.telefono}<br>
+        <img src="fotos/${igualar(t.nombre).replace(/[^a-z0-9]/g,"")}.jpg" alt="" onerror="this.remove()">
+        <div>
+        <b>${limpiar(t.nombre)}</b><br>
+        📍 ${limpiar(t.departamento)} - ${limpiar(t.zona)}<br>
+        🛠 ${limpiar(t.oficio)}<br>
+        📱 <a href="https://wa.me/598${tel}" target="_blank" rel="noopener">0${tel} (WhatsApp)</a>
+        </div>
         </div>`;
-    });
+    }).join("");
 }
 </script>
 
